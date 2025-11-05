@@ -1,0 +1,61 @@
+# =====================
+# CONFIGURATION
+# =====================
+$ResourceGroup = "myResourceGroup"
+$Location = "westeurope"                   # Change to your preferred Azure region
+$FunctionAppName = "myPdfToJpgFunc$(Get-Random)"  # Must be globally unique
+$StorageAccount = "mypdffuncstorage$(Get-Random)" # Must be globally unique
+$LocalProjectPath = "C:\path\to\pdf_to_jpg_function" # Path to your local function folder
+$PythonVersion = "3.11"
+
+# =====================
+# 1️⃣ Login to Azure
+# =====================
+Write-Host "Logging in to Azure..."
+az login
+
+# =====================
+# 2️⃣ Create Resource Group
+# =====================
+Write-Host "Creating resource group $ResourceGroup in $Location..."
+az group create --name $ResourceGroup --location $Location
+
+# =====================
+# 3️⃣ Create Storage Account
+# =====================
+Write-Host "Creating storage account $StorageAccount..."
+az storage account create `
+    --name $StorageAccount `
+    --location $Location `
+    --resource-group $ResourceGroup `
+    --sku Standard_LRS
+
+# =====================
+# 4️⃣ Create Function App
+# =====================
+Write-Host "Creating Function App $FunctionAppName..."
+az functionapp create `
+    --resource-group $ResourceGroup `
+    --consumption-plan-location $Location `
+    --runtime python `
+    --runtime-version $PythonVersion `
+    --functions-version 4 `
+    --name $FunctionAppName `
+    --storage-account $StorageAccount
+    --os-type Linux
+
+# =====================
+# 5️⃣ Deploy Local Function
+# =====================
+Write-Host "Publishing local function to Azure..."
+Push-Location $LocalProjectPath
+func azure functionapp publish $FunctionAppName
+Pop-Location
+
+# =====================
+# 6️⃣ Output Function URL
+# =====================
+$FunctionUrl = "https://$FunctionAppName.azurewebsites.net/api/convert"
+Write-Host "✅ Deployment complete!"
+Write-Host "Function URL: $FunctionUrl"
+Write-Host "You can now send PDF files using PowerShell or curl."
